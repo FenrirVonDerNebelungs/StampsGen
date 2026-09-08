@@ -93,6 +93,7 @@ class StampsGen:
         #print("Fast bytechain: ", fdata_buffer.hex())
         return True
     
+    # ** used to activate the C++ code that actually draws the stamp image
     def fillStampHeader(self, imgDim, circle_radius, opening_angle, angle, x_offset, y_offset, data_buffer):
         iDim = int(math.floor(imgDim))
         imgDim_hi = 0xFF00 & iDim
@@ -132,6 +133,7 @@ class StampsGen:
         stamp_img.show()
         return len_buff_filled
 
+    # ** Creates the stamp image putting it in the img_data_buffer
     def stampImg(self, 
                  img_data_buffer, #buffer that will be modified to contain RGB image data
                  Key, #key object also modified
@@ -141,8 +143,9 @@ class StampsGen:
                  opening_ang,
                  y=0.0 #target value for the nnet 0 is bak, 1 is signal
                  ):
+        #prepare to use the C++ to draw the stamp
         self.fillStampHeader(self.imgDim,circle_rad, opening_ang, ang, center[0], center[1], img_data_buffer) #data_buffer will be used to send the header then overwritten
-        len_buff_filled = StampNoRot(img_data_buffer)
+        len_buff_filled = StampNoRot(img_data_buffer) #draw the stamp with c++
         Key[0]=self.stampN
         Key[1] =y
         Key[2]=ang
@@ -222,6 +225,44 @@ class StampsGen:
             Keys.append(s_Key)
         return len_buff_filled
     
+    def addStampImage(self, imgArr, Keys, circleRadius, opening_ang):
+        center=[0.0, 0.0]
+        ang = 0.0
+
+        len_buff_filled=-1
+        img_data_buffer_size = self.imgSide*self.imgSide*STAMPSPY_IMG_COLORMODE
+        img_data_buffer = bytearray(img_data_buffer_size)
+
+        s_Key=[0.0]*g_stamp.s_key_len
+
+        len_buff_filled = self.stampImg(img_data_buffer, s_Key, center, ang, circleRadius, opening_ang)
+        if(len_buff_filled<1):
+            return len_buff_filled
+        stamp_img = Image.frombytes("RGB", (self.imgSide, self.imgSide), img_data_buffer);
+        imgArr.append(stamp_img)
+        Keys.append(s_Key)
+        return len_buff_filled
+
+    # **
+    def genStampImages(self, Keys):
+        center=[0.0, 0.0]
+        cur_ang=0.0
+        imgArr=[]
+        for i_ang in range(self.N_Ang):  
+            cur_circleRadius=self.minCircleRadius
+            for i_rad in range(self.numCircleRadii):
+                self.addStampImage(imgArr, Keys, cur_circleRadius, cur_ang)
+                if cur_circleRadius<=self.stampImgCenter[0] and self.numFinalAngSeries>=1:
+                   dAng=(self.maxFinalOpeningAng - self.openingAngle)/self.numFinalAngSeries
+                   for op_i in range(self.numFinalAngSeries):
+                       i=self.numFinalAngSeries-1-op_i
+                       opening_ang=self.maxFinalOpeningAng - i*dAng
+                       self.addStampImage(imgArr, Keys, cur_circleRadius, opening_ang)
+                cur_circleRadius*=self.radius_mul
+            self.addStampImage(imgArr, Keys, cur_circleRadius, 0.0)
+            cur_ang+=self.DAng
+        return imgArr
+
     def stampRoundedCornerImgs(self, Keys):
         center=[0.0, 0.0]
         cur_ang=0.0

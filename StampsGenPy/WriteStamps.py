@@ -83,7 +83,8 @@ class WriteStamps:
                                             self.numFinalAngSeries,
                                             self.smudge_offset_inUnitDim,
                                             smudge_angle_frac)
-        imgArr = stampGenerator.stampRoundedCornerImgs(Keys)
+        imgArr = stampGenerator.genStampImages(Keys)
+        #imgArr = stampGenerator.stampRoundedCornerImgs(Keys)
         
         num_stamps = len(imgArr);
         print("<",end="")
