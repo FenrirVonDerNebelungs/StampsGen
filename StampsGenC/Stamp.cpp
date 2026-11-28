@@ -35,18 +35,26 @@ void Stamp::release() {
 	utilStruct::zero2pt(m_stampImgCenter);
 }
 unsigned char Stamp::run(Img* stamp_img, float circle_radius, float opening_ang, float ang, float x_offset, float y_offset) {
-	long min_img_WH = 2L*static_cast<long>(ceilf(m_imgDim));
-	if (stamp_img->getWidth() < min_img_WH || stamp_img->getHeight() < min_img_WH)
+	long min_img_WH = static_cast<long>(roundf(2.f*m_imgDim));
+	if (stamp_img->getWidth() < min_img_WH || stamp_img->getHeight() < min_img_WH) {
+		std::cout << " Img under min size\n";
 		return ECODE_ABORT;
+	}
 	if (circle_radius <= 0.f)
 		m_inversion_flag = true;
 	s_2pt center = { x_offset, y_offset };
-	if (ang > 2.f * PI)
+	if (ang > 2.f * PI) {
+		std::cout << " ang under 2pi \n";
 		return ECODE_ABORT;
-	if (fabs(x_offset) > m_imgDim || fabs(y_offset) > m_imgDim)
+	}
+	if (fabs(x_offset) > m_imgDim || fabs(y_offset) > m_imgDim) {
+		std::cout << " offset too large\n";
 		return ECODE_ABORT;
-	if (Err(setRoundedCorner(center, ang, circle_radius, opening_ang)))
+	}
+	if (Err(setRoundedCorner(center, ang, circle_radius, opening_ang))) {
+		std::cout << " setup for corner failed\n";
 		return ECODE_FAIL;
+	}
 	return renderStampToImg(stamp_img);
 }
 
@@ -155,7 +163,7 @@ bool Stamp::stampCoordToImgCoord(Img* img, const s_2pt& pt, s_2pt_i& img_pt) {
 unsigned char Stamp::renderStampToImg(Img* img) {
 	s_rgb img_set_col = { 0xFF, 0xFF, 0xFF };
 	const s_2pt startPt = { - m_imgDim, - m_imgDim };
-	long WH = (long)ceilf(2.f * m_imgDim);
+	long WH = img->getWH();//(long)ceilf(2.f * m_imgDim);
 	s_2pt pt = { 0.f, 0.f };
 	for (long j = 0; j < WH; j++) {
 		for (long i = 0; i < WH; i++) {

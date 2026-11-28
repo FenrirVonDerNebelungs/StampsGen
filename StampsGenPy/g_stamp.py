@@ -8,4 +8,3 @@ imgFile="imgf"
 imgFileSuffix=".tga" #".tga" .jpg
 SigDir="Sig"
 StampDirPrefix="Stamp"
-BakDir="Bak"

@@ -50,6 +50,7 @@ public:
 	inline s_2pt_i getCenter() { s_2pt_i center = { m_width / 2L, m_height / 2L }; return center; }
 	inline long getWidth() const { return m_width; }
 	inline long getHeight() const { return m_height; }
+	inline long getWH()const { return m_width < m_height ? m_width : m_height; }
 	inline unsigned char* getImg() { return m_img; }
 	inline long getIndex(long i, long j) const{ long index = j * m_width + i; return (index < m_pixSize) ? index : -1; }
 	unsigned char setChar(long x, long y, unsigned char pt);

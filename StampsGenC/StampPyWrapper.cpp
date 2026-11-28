@@ -12,6 +12,7 @@ unsigned char StampPyWrapper::run(long& datLen, char data[]) {
 		return ECODE_ABORT;
 	}
 	float imgDim = HiLo_to_float(data[0], data[1]);
+	std::cout << "Img dim: " << imgDim;
 	float radius = ch4ToFloat(2, data);
 	float angle = ch4ToFloat(6, data);
 	float rot_angle = ch4ToFloat(10, data);
@@ -21,12 +22,14 @@ unsigned char StampPyWrapper::run(long& datLen, char data[]) {
 	errc = init(imgDim, datLen);
 	datLen = -1;
 	if (Err(errc)) {
+		std::cout << "Init of StampPyWrapper failed";
 		release();
 		return errc;
 	}
 
 	errc = m_stampGen->run(m_stamp_img, radius, angle, rot_angle, x_offset, y_offset);
 	if (Err(errc)) {
+		std::cout << " stampGen failed run \n";
 		release();
 		return errc;
 	}
@@ -41,9 +44,10 @@ unsigned char StampPyWrapper::run(long& datLen, char data[]) {
 }
 unsigned char StampPyWrapper::init(float imgDim, long maxDatLen) {
 	long imgDim_l = static_cast<long>(ceilf(imgDim));
-	long WH = imgDim_l * 2L;
+	long WH = imgDim_l;
 	m_stamp_img = new Img;
 	m_stamp_img->init(WH, WH, 3L);
+	std::cout << "Stamp image WH: " << WH << "\n";
 	long size_img = m_stamp_img->getMaxIndex();/*this is num_pixels * color_mode(3L) */
 	if (size_img > maxDatLen) {
 		release();
@@ -51,7 +55,8 @@ unsigned char StampPyWrapper::init(float imgDim, long maxDatLen) {
 	}
 	m_stamp_img->clearToChar(0x00);
 	m_stampGen = new Stamp;
-	if (Err(m_stampGen->init(imgDim))) {
+	float imgHalfDim = imgDim / 2.f;
+	if (Err(m_stampGen->init(imgHalfDim))) {
 		release();
 		return ECODE_FAIL;
 	}
